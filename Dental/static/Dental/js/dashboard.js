@@ -392,6 +392,7 @@ function applyAppointmentsFilter() {
 
   const rows = document.querySelectorAll('.appointment-row');
   let visibleCount = 0;
+  const isSearching = Boolean(currentApptSearchQuery && currentApptSearchQuery.length > 0);
 
   rows.forEach(row => {
     let rowDate = (row.getAttribute('data-date') || '').trim();
@@ -410,12 +411,26 @@ function applyAppointmentsFilter() {
     }
 
     let showSearch = true;
-    if (currentApptSearchQuery) {
-      const patientName = (row.getAttribute('data-patient') || row.innerText || '').toLowerCase();
-      showSearch = patientName.includes(currentApptSearchQuery);
+    if (isSearching) {
+      const fullText = (row.textContent || row.innerText || '').toLowerCase();
+      const patientAttr = (row.getAttribute('data-patient') || '').toLowerCase();
+      const phoneAttr = (row.getAttribute('data-phone') || '').toLowerCase();
+      const idAttr = (row.getAttribute('data-id') || '').toLowerCase();
+      const doctorAttr = (row.getAttribute('data-doctor') || '').toLowerCase();
+      const serviceAttr = (row.getAttribute('data-service') || '').toLowerCase();
+
+      showSearch = fullText.includes(currentApptSearchQuery) ||
+                   patientAttr.includes(currentApptSearchQuery) ||
+                   phoneAttr.includes(currentApptSearchQuery) ||
+                   idAttr.includes(currentApptSearchQuery) ||
+                   doctorAttr.includes(currentApptSearchQuery) ||
+                   serviceAttr.includes(currentApptSearchQuery);
     }
 
-    if (showDate && showSearch) {
+    // When actively searching, search across all appointments table rows
+    const shouldShow = isSearching ? showSearch : (showDate && showSearch);
+
+    if (shouldShow) {
       row.style.display = '';
       visibleCount++;
     } else {
@@ -424,8 +439,20 @@ function applyAppointmentsFilter() {
   });
 
   const noResults = document.getElementById('apptNoResultsRow');
+  const noResultsMsg = document.getElementById('apptNoResultsMsg');
   if (noResults) {
-    noResults.style.display = (visibleCount === 0 && rows.length > 0) ? '' : 'none';
+    if (visibleCount === 0 && rows.length > 0) {
+      noResults.style.display = '';
+      if (noResultsMsg) {
+        if (isSearching) {
+          noResultsMsg.innerHTML = `No appointments match <strong>"${currentApptSearchQuery}"</strong>.`;
+        } else {
+          noResultsMsg.textContent = 'No appointments found for the selected date.';
+        }
+      }
+    } else {
+      noResults.style.display = 'none';
+    }
   }
 }
 
@@ -475,6 +502,7 @@ function filterAppointmentsSearch(query) {
   applyAppointmentsFilter();
 }
 
+window.applyAppointmentsFilter = applyAppointmentsFilter;
 window.filterAppointmentsDate = filterAppointmentsDate;
 window.filterAppointmentsSearch = filterAppointmentsSearch;
 

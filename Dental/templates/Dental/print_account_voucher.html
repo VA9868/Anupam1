@@ -1,0 +1,438 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ voucher_title|default:"Cash Payment Voucher" }} - {{ voucher.voucher_no }} | Anupam Dental Clinic</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #475569;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Screen toolbar */
+    .screen-toolbar {
+      width: 210mm;
+      max-width: 95vw;
+      background: #ffffff;
+      padding: 10px 16px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toolbar-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-a5 {
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid #bfdbfe;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+
+    .btn-print {
+      background: #0f766e;
+      color: #ffffff;
+    }
+    .btn-print:hover {
+      background: #115e59;
+    }
+
+    .btn-back {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+    .btn-back:hover {
+      background: #e2e8f0;
+    }
+
+    /* A5 Landscape Voucher Sheet (210mm x 148mm) */
+    .a5-landscape-sheet {
+      width: 210mm;
+      height: 148mm;
+      min-height: 148mm;
+      max-height: 148mm;
+      background: #ffffff;
+      padding: 6mm 10mm 7mm 10mm;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      border: 1px solid #e2e8f0;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    /* Top rx-header identical to print_clinical_notes.html */
+    .rx-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding-bottom: 5px;
+      border-bottom: 2px solid #000000;
+      margin-bottom: 6px;
+    }
+
+    .rx-logo-wrap {
+      width: 100px;
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .rx-logo-wrap img {
+      width: 125px;
+      height: 44px;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .rx-clinic-title {
+      text-align: center;
+      flex: 1;
+      padding-top: 1px;
+    }
+
+    .rx-clinic-title h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 1px;
+      color: #000000;
+      font-family: 'Outfit', 'Inter', sans-serif;
+    }
+
+    .rx-clinic-title p {
+      font-size: 10px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .rx-contacts {
+      width: 110px;
+      text-align: right;
+      font-size: 9.5px;
+      line-height: 1.35;
+      padding-top: 2px;
+      font-weight: 600;
+      color: #000000;
+    }
+
+    /* Main Voucher Content Container */
+    .voucher-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: 2px;
+    }
+
+    /* Header Title Line: No | CASH PAYMENT VOUCHER | Date */
+    .vch-meta-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #000000;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .vch-no {
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .vch-center-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-align: center;
+    }
+
+    .vch-date {
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Particulars Table / Key-Value List */
+    .vch-particulars-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: auto;
+    }
+
+    .vch-particulars-table td {
+      padding: 3px 0;
+      vertical-align: top;
+      font-size: 11px;
+      line-height: 1.35;
+      color: #000000;
+    }
+
+    .vch-label {
+      width: 130px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .vch-val {
+      font-weight: 500;
+    }
+
+    /* Bottom Row: Signatures + Amount Box */
+    .vch-bottom-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-top: 10px;
+      margin-top: 4px;
+    }
+
+    .vch-sign-col {
+      width: 165px;
+      text-align: left;
+    }
+
+    .vch-sign-line {
+      border-bottom: 1.5px solid #000000;
+      width: 100%;
+      margin-bottom: 5px;
+    }
+
+    .vch-sign-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #000000;
+    }
+
+    /* Right Amount Box */
+    .vch-amount-box {
+      border: 1.5px solid #000000;
+      padding: 7px 22px;
+      min-width: 145px;
+      text-align: center;
+      background: #ffffff;
+      align-self: flex-end;
+      margin-bottom: 4px;
+    }
+
+    .vch-amount-text {
+      font-size: 15px;
+      font-weight: 800;
+      color: #000000;
+      letter-spacing: 0.5px;
+    }
+
+    /* Print Styles */
+    @media print {
+      @page {
+        size: A5 landscape;
+        margin: 4mm 6mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .a5-landscape-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        margin: 0 !important;
+        padding: 4mm 6mm !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen Toolbar -->
+  <div class="screen-toolbar no-print">
+    <div class="toolbar-title">
+      <i class="fas fa-file-invoice" style="color: #0f766e;"></i>
+      <span>{{ voucher_title|default:"Payment Voucher" }}</span>
+      <span class="badge-a5">A5 Landscape</span>
+    </div>
+    <div class="toolbar-actions">
+      <a href="{% url 'dashboard' %}#accounts" class="btn btn-back">
+        <i class="fas fa-arrow-left"></i> Dashboard
+      </a>
+      <button type="button" class="btn btn-print" onclick="window.print()">
+        <i class="fas fa-print"></i> Print / Save as PDF (A5 Landscape)
+      </button>
+    </div>
+  </div>
+
+  <!-- A5 Landscape Voucher Sheet -->
+  <div class="a5-landscape-sheet">
+
+    <!-- Top rx-header identical to print_clinical_notes.html -->
+    <div class="rx-header">
+      <div class="rx-logo-wrap">
+        <img src="{% static 'Dental/images/logo.png' %}" alt="Anupam Dental Clinic Logo">
+      </div>
+
+      <div class="rx-clinic-title">
+        <h1>ANUPAM DENTAL CLINIC</h1>
+        <p>West Gate Vaikom - 686141</p>
+      </div>
+
+      <div class="rx-contacts">
+        <div>Clinic : 9446046868</div>
+        <div>Resi&nbsp;&nbsp; : 216858</div>
+      </div>
+    </div>
+
+    <!-- Main Voucher Body -->
+    <div class="voucher-body">
+
+      <!-- Header Meta Line: No | CASH PAYMENT VOUCHER | Date -->
+      <div class="vch-meta-line">
+        <div class="vch-no">
+          No : <strong>{{ voucher.voucher_no }}</strong>
+        </div>
+        <div class="vch-center-title">
+          {{ voucher_title|default:"CASH PAYMENT VOUCHER" }}
+        </div>
+        <div class="vch-date">
+          Date : <strong>{{ voucher_date|default:today }}</strong>
+        </div>
+      </div>
+
+      <!-- Particulars List matching the exact user voucher format -->
+      <table class="vch-particulars-table">
+        <tr>
+          <td class="vch-label">Mode :</td>
+          <td class="vch-val">{{ voucher.payment_mode|default:"Cash" }}</td>
+        </tr>
+        <tr>
+          <td class="vch-label">
+            {% if voucher_type == 'receipt' %}Received From :{% else %}Paid To :{% endif %}
+          </td>
+          <td class="vch-val" style="font-weight: 600;">
+            {{ voucher.party_name|default:"Cash / Bearer" }}
+          </td>
+        </tr>
+        <tr>
+          <td class="vch-label">Address :</td>
+          <td class="vch-val">
+            {{ voucher_address|default:"-" }}
+          </td>
+        </tr>
+        <tr>
+          <td class="vch-label">Narration :</td>
+          <td class="vch-val">
+            {{ voucher.narration|default:"-" }}
+          </td>
+        </tr>
+        <tr>
+          <td class="vch-label">A/c Head :</td>
+          <td class="vch-val">
+            {{ voucher_head|default:"General / Miscellaneous" }}
+          </td>
+        </tr>
+        <tr>
+          <td class="vch-label">Rupees in words :</td>
+          <td class="vch-val" style="font-weight: 600;">
+            Rupees {{ amount_in_words|default:"Zero" }} Only
+          </td>
+        </tr>
+      </table>
+
+      <!-- Bottom Section: Signatures & Boxed Amount -->
+      <div class="vch-bottom-section">
+        <!-- Receiver's Signature -->
+        <div class="vch-sign-col">
+          <div class="vch-sign-line"></div>
+          <div class="vch-sign-label">Receiver's Signature</div>
+        </div>
+
+        <!-- Authorised Signatory -->
+        <div class="vch-sign-col">
+          <div class="vch-sign-line"></div>
+          <div class="vch-sign-label">Authorised Signatory</div>
+        </div>
+
+        <!-- Boxed Amount on Right -->
+        <div class="vch-amount-box">
+          <div class="vch-amount-text">Rs. {{ voucher.amount|floatformat:2 }}</div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</body>
+</html>

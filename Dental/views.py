@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.db.models import Sum, Q
-from .models import Doctor, Service, Appointment, Testimonial, ContactMessage, DentalCase, Invoice, AboutClinic, GalleryPhoto, DentalLab, LabPayment, MedicineInventory, PatientMedicine
+from .models import Doctor, Service, Appointment, Testimonial, ContactMessage, DentalCase, Invoice, AboutClinic, GalleryPhoto, DentalLab, LabPayment, MedicineInventory, PatientMedicine, AccountHead, AccountVoucher
 import datetime
 import json
 
@@ -981,6 +981,58 @@ def dashboard_view(request):
         ]
     db_lab_ledgers_json = json.dumps(db_lab_ledgers)
 
+    # Accounts & Vouchers Management: Seed standard heads if empty
+    if AccountHead.objects.count() == 0:
+        default_heads = [
+            ('Consultation Fees', 'income', 'Direct patient consultation & diagnosis fees'),
+            ('Dental Procedures & Treatment', 'income', 'Root canal, filling, extraction, braces receipts'),
+            ('Teeth Cleaning & Scaling', 'income', 'Prophylaxis, cleaning & cosmetic whitening receipts'),
+            ('Dental Implants & Prosthetics', 'income', 'Crown, bridge, dentures & implant surgery fees'),
+            ('Pharmacy & Medicine Sales', 'income', 'Prescription medicines and oral care products'),
+            ('Other Receipts', 'income', 'Miscellaneous clinical receipts'),
+
+            ('Clinic Rent', 'expense', 'Monthly premises rental'),
+            ('Dental Consumables & Materials', 'expense', 'Impression material, composites, burs, gloves, needles'),
+            ('Doctor Consultation & Specialist Payouts', 'expense', 'Visiting specialists and surgeon consultation payout'),
+            ('Staff Salaries & Wages', 'expense', 'Dental assistants, front-desk, and clinic staff salaries'),
+            ('Dental Lab Charges', 'expense', 'Crown, bridge, aligner lab bills'),
+            ('Electricity & Water Utilities', 'expense', 'Monthly electricity and clinic utility bills'),
+            ('Equipment Maintenance & Repairs', 'expense', 'Dental chair, autoclave, compressor servicing & repairs'),
+            ('Office Stationery & Printing', 'expense', 'Prescription pads, patient registration slips, files, toner'),
+            ('Tea, Coffee & Patient Refreshments', 'expense', 'Pantry, water and patient refreshment expenses'),
+            ('Sanitation & Waste Disposal', 'expense', 'Bio-medical waste disposal and clinic sanitization'),
+            ('Miscellaneous Expense', 'expense', 'General daily clinic petty expenses'),
+
+            ('Cash in Hand (Counter)', 'asset', 'Physical cash counter register'),
+            ('Bank Current Account (SBI / Federal)', 'asset', 'Primary operating clinic bank account'),
+            ('UPI & QR Digital Wallet', 'asset', 'GooglePay, PhonePe, Paytm clinic settlements'),
+        ]
+        for h_name, h_type, h_desc in default_heads:
+            AccountHead.objects.get_or_create(name=h_name, defaults={'head_type': h_type, 'description': h_desc})
+
+    account_vouchers = AccountVoucher.objects.all().order_by('-date', '-id')
+    account_heads = AccountHead.objects.all().order_by('head_type', 'name')
+    total_receipts = account_vouchers.filter(voucher_type='receipt').aggregate(s=Sum('amount'))['s'] or 0
+    total_payments = account_vouchers.filter(voucher_type='payment').aggregate(s=Sum('amount'))['s'] or 0
+    total_deposits = account_vouchers.filter(voucher_type='deposit').aggregate(s=Sum('amount'))['s'] or 0
+    total_journals = account_vouchers.filter(voucher_type='journal').aggregate(s=Sum('amount'))['s'] or 0
+    net_cash_balance = float(total_receipts) - float(total_payments)
+
+    # Cash and UPI Breakdown for Receipts and Payments
+    receipts_qs = account_vouchers.filter(voucher_type='receipt')
+    payments_qs = account_vouchers.filter(voucher_type='payment')
+
+    receipt_cash = receipts_qs.filter(payment_mode='Cash').aggregate(s=Sum('amount'))['s'] or 0
+    receipt_upi = receipts_qs.filter(payment_mode='UPI').aggregate(s=Sum('amount'))['s'] or 0
+    receipt_other = receipts_qs.exclude(payment_mode__in=['Cash', 'UPI']).aggregate(s=Sum('amount'))['s'] or 0
+
+    payment_cash = payments_qs.filter(payment_mode='Cash').aggregate(s=Sum('amount'))['s'] or 0
+    payment_upi = payments_qs.filter(payment_mode='UPI').aggregate(s=Sum('amount'))['s'] or 0
+    payment_other = payments_qs.exclude(payment_mode__in=['Cash', 'UPI']).aggregate(s=Sum('amount'))['s'] or 0
+
+    total_cash_balance = float(receipt_cash) - float(payment_cash)
+    total_upi_balance = float(receipt_upi) - float(payment_upi)
+
     context = {
         'total_jobs': total_jobs,
         'in_progress_count': in_progress_count,
@@ -997,6 +1049,21 @@ def dashboard_view(request):
         'gallery_photos': GalleryPhoto.objects.all(),
         'dental_labs': dental_labs,
         'medicines': MedicineInventory.objects.all().order_by('-id'),
+        'account_vouchers': account_vouchers,
+        'account_heads': account_heads,
+        'total_receipts': total_receipts,
+        'total_payments': total_payments,
+        'total_deposits': total_deposits,
+        'total_journals': total_journals,
+        'net_cash_balance': net_cash_balance,
+        'receipt_cash': receipt_cash,
+        'receipt_upi': receipt_upi,
+        'receipt_other': receipt_other,
+        'payment_cash': payment_cash,
+        'payment_upi': payment_upi,
+        'payment_other': payment_other,
+        'total_cash_balance': total_cash_balance,
+        'total_upi_balance': total_upi_balance,
         'db_medicines_json': json.dumps([
             {
                 'id': m.id,
@@ -1959,6 +2026,7 @@ def print_clinical_notes_view(request):
     gender = request.GET.get('gender', '').strip()
     pid = request.GET.get('pid', '').strip()
     doctor = request.GET.get('doctor', '').strip()
+    service = request.GET.get('service', '').strip()
     date_val = request.GET.get('date', datetime.date.today().strftime('%d/%m/%Y')).strip()
 
     medicines = []
@@ -1975,6 +2043,8 @@ def print_clinical_notes_view(request):
                 pid = appt.formatted_id
             if not doctor and appt.doctor_name:
                 doctor = appt.doctor_name
+            if not service and appt.service_name:
+                service = appt.service_name
             if hasattr(appt.preferred_date, 'strftime'):
                 date_val = appt.preferred_date.strftime('%d/%m/%Y')
             medicines = list(appt.prescribed_medicines.all().order_by('id'))
@@ -2000,6 +2070,8 @@ def print_clinical_notes_view(request):
         'gender': gender,
         'pid': pid,
         'doctor': doctor or 'Dr. Anoop',
+        'service': service,
+        'service_name': service,
         'date': date_val,
         'medicines': medicines,
         'consultants': consultants,
@@ -2459,3 +2531,235 @@ def delete_patient_medicine_view(request, item_id):
         return JsonResponse({'status': 'success', 'message': f'Medicine "{prod}" removed from patient record.'})
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+
+def save_account_voucher_view(request):
+    if request.method != 'POST':
+        return redirect('dashboard')
+
+    voucher_id = request.POST.get('voucher_id', '').strip()
+    voucher_type = request.POST.get('voucher_type', 'payment').strip().lower()
+    head_id = request.POST.get('head_id', '').strip()
+    custom_head_name = request.POST.get('custom_head_name', '').strip()
+    date_val = request.POST.get('date', '').strip()
+    party_name = request.POST.get('party_name', '').strip()
+    amount_str = request.POST.get('amount', '0').strip()
+    payment_mode = request.POST.get('payment_mode', 'Cash').strip()
+    reference_no = request.POST.get('reference_no', '').strip()
+    narration = request.POST.get('narration', '').strip()
+
+    try:
+        amount = float(amount_str or 0)
+    except ValueError:
+        amount = 0.0
+
+    date_obj = datetime.date.today()
+    if date_val:
+        try:
+            date_obj = datetime.datetime.strptime(date_val, '%Y-%m-%d').date()
+        except ValueError:
+            pass
+
+    head_obj = None
+    head_name = custom_head_name
+    if head_id and head_id.isdigit():
+        head_obj = AccountHead.objects.filter(id=int(head_id)).first()
+        if head_obj:
+            head_name = head_obj.name
+
+    if not head_name:
+        head_name = 'General / Miscellaneous'
+
+    if voucher_id and voucher_id.isdigit():
+        vch = AccountVoucher.objects.filter(id=int(voucher_id)).first()
+        if vch:
+            vch.voucher_type = voucher_type
+            vch.head = head_obj
+            vch.head_name = head_name
+            vch.date = date_obj
+            vch.party_name = party_name
+            vch.amount = amount
+            vch.payment_mode = payment_mode
+            vch.reference_no = reference_no
+            vch.narration = narration
+            vch.save()
+            messages.success(request, f'Voucher {vch.voucher_no} updated successfully.')
+            return redirect('/dashboard/#accounts')
+
+    vch = AccountVoucher(
+        voucher_type=voucher_type,
+        head=head_obj,
+        head_name=head_name,
+        date=date_obj,
+        party_name=party_name,
+        amount=amount,
+        payment_mode=payment_mode,
+        reference_no=reference_no,
+        narration=narration,
+    )
+    vch.save()
+    messages.success(request, f'{vch.get_voucher_type_display()} #{vch.voucher_no} recorded successfully (₹{amount:,.2f}).')
+    return redirect('/dashboard/#accounts')
+
+
+def delete_account_voucher_view(request, voucher_id):
+    if request.method != 'POST':
+        return redirect('dashboard')
+    vch = get_object_or_404(AccountVoucher, id=voucher_id)
+    vno = vch.voucher_no
+    vch.delete()
+    messages.info(request, f'Voucher {vno} deleted successfully.')
+    return redirect('/dashboard/#accounts')
+
+
+def save_account_head_view(request):
+    if request.method != 'POST':
+        return redirect('dashboard')
+
+    name = request.POST.get('name', '').strip()
+    head_type = request.POST.get('head_type', 'expense').strip().lower()
+    description = request.POST.get('description', '').strip()
+
+    if name:
+        head, created = AccountHead.objects.get_or_create(
+            name=name,
+            defaults={'head_type': head_type, 'description': description}
+        )
+        if not created:
+            head.head_type = head_type
+            head.description = description
+            head.save()
+            messages.info(request, f'Account Head "{name}" updated.')
+        else:
+            messages.success(request, f'New Account Head "{name}" added.')
+    return redirect('/dashboard/#accounts')
+
+
+def delete_account_head_view(request, head_id):
+    if request.method != 'POST':
+        return redirect('dashboard')
+    head = get_object_or_404(AccountHead, id=head_id)
+    hname = head.name
+    head.delete()
+    messages.info(request, f'Account Head "{hname}" deleted.')
+    return redirect('/dashboard/#accounts')
+
+
+def num_to_words_inr(n):
+    try:
+        n = int(round(float(n)))
+    except (ValueError, TypeError):
+        return ""
+    if n == 0:
+        return "Zero"
+
+    ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+            "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+            "Seventeen", "Eighteen", "Nineteen"]
+    tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"]
+
+    def convert_below_thousand(num):
+        res = []
+        if num >= 100:
+            res.append(ones[num // 100] + " Hundred")
+            num %= 100
+        if num >= 20:
+            res.append(tens[num // 10])
+            num %= 10
+        if num > 0:
+            res.append(ones[num])
+        return " ".join(res)
+
+    parts = []
+    crore = n // 10000000
+    n %= 10000000
+    lakh = n // 100000
+    n %= 100000
+    thousand = n // 1000
+    n %= 1000
+
+    if crore:
+        parts.append(convert_below_thousand(crore) + " Crore")
+    if lakh:
+        parts.append(convert_below_thousand(lakh) + " Lakh")
+    if thousand:
+        parts.append(convert_below_thousand(thousand) + " Thousand")
+    if n:
+        parts.append(convert_below_thousand(n))
+
+    return " ".join(parts).strip()
+
+
+def print_account_voucher_view(request, voucher_id=None):
+    if not voucher_id:
+        v_id_param = request.GET.get('id', request.GET.get('voucher_id', '')).strip()
+        if v_id_param and v_id_param.isdigit():
+            voucher_id = int(v_id_param)
+
+    voucher = None
+    if voucher_id:
+        voucher = AccountVoucher.objects.filter(id=voucher_id).first()
+
+    if not voucher:
+        v_type = request.GET.get('type', 'payment').strip().lower()
+        party = request.GET.get('party', request.GET.get('name', 'Cash / Bearer')).strip()
+        head = request.GET.get('head', 'Dental Consumables & Materials').strip()
+        amount_val = request.GET.get('amount', '0').strip()
+        mode = request.GET.get('mode', 'Cash').strip()
+        ref = request.GET.get('ref', '').strip()
+        address = request.GET.get('address', '').strip()
+        narration = request.GET.get('narration', '').strip()
+        date_str = request.GET.get('date', datetime.date.today().strftime('%d-%m-%Y')).strip()
+
+        try:
+            amt = float(amount_val or 0)
+        except ValueError:
+            amt = 0.0
+
+        voucher = {
+            'id': 0,
+            'voucher_no': f"PAY-{mode[:4].upper()}-001" if v_type == 'payment' else f"REC-{mode[:4].upper()}-001",
+            'voucher_type': v_type,
+            'party_name': party,
+            'head_name': head,
+            'amount': amt,
+            'payment_mode': mode,
+            'reference_no': ref,
+            'address': address,
+            'narration': narration,
+        }
+        voucher_date = date_str
+        amount_in_words = num_to_words_inr(amt)
+    else:
+        amount_in_words = num_to_words_inr(voucher.amount)
+        voucher_date = voucher.date.strftime('%d-%m-%Y') if hasattr(voucher, 'date') and voucher.date else datetime.date.today().strftime('%d-%m-%Y')
+        address = request.GET.get('address', getattr(voucher, 'address', getattr(voucher, 'reference_no', '')))
+
+    v_type_str = voucher.voucher_type if hasattr(voucher, 'voucher_type') else voucher.get('voucher_type', 'payment')
+    v_mode_str = voucher.payment_mode if hasattr(voucher, 'payment_mode') else voucher.get('payment_mode', 'Cash')
+
+    head_display = voucher.head.name if hasattr(voucher, 'head') and voucher.head else getattr(voucher, 'head_name', '') if hasattr(voucher, 'head_name') else voucher.get('head_name', 'General / Miscellaneous')
+
+    if v_type_str.lower() == 'journal':
+        voucher_title = 'JOURNAL VOUCHER'
+    elif v_type_str.lower() == 'deposit':
+        voucher_title = 'BANK DEPOSIT VOUCHER'
+    elif v_type_str.lower() == 'receipt':
+        voucher_title = f"{v_mode_str.upper()} RECEIPT VOUCHER"
+    else:
+        voucher_title = f"{v_mode_str.upper()} PAYMENT VOUCHER"
+
+    about_clinic = AboutClinic.objects.first()
+
+    context = {
+        'voucher': voucher,
+        'voucher_type': v_type_str,
+        'voucher_title': voucher_title,
+        'voucher_date': voucher_date,
+        'voucher_head': head_display,
+        'voucher_address': address,
+        'amount_in_words': amount_in_words,
+        'about_clinic': about_clinic,
+        'today': datetime.date.today().strftime('%d-%m-%Y'),
+    }
+    return render(request, 'Dental/print_account_voucher.html', context)

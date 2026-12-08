@@ -506,6 +506,82 @@ textarea {
   transform: scale(1.03);
 }
 
+.about-highlights-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.about-highlight-hero {
+  background: #0d2b45;
+  border-radius: 16px;
+  padding: 36px 32px;
+  color: #ffffff;
+  box-shadow: var(--shadow-md);
+}
+
+.about-highlight-number {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: #4fd1c5;
+  margin-bottom: 14px;
+}
+
+.about-highlight-caption {
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: #f8fafc;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.about-highlight-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.about-highlight-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px 22px;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+
+.about-highlight-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: #cbd5e1;
+}
+
+.about-highlight-card h4 {
+  font-family: 'Inter', -apple-system, sans-serif;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #0d2b45;
+  line-height: 1.35;
+  margin: 0 0 10px 0;
+}
+
+.about-highlight-card p {
+  font-size: 0.92rem;
+  color: #475569;
+  line-height: 1.55;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .about-highlight-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .about-desc-heading {
   font-family: 'Outfit', 'Inter', -apple-system, sans-serif !important;
   font-size: 1.125rem !important;

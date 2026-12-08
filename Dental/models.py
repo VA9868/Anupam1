@@ -1,3 +1,4 @@
+import datetime
 from django.db import models
 
 class Doctor(models.Model):
@@ -342,3 +343,70 @@ class PatientMedicine(models.Model):
 
     def __str__(self):
         return f'{self.patient_name} - {self.product_name}'
+
+
+class AccountHead(models.Model):
+    HEAD_TYPES = [
+        ('expense', 'Expense Head'),
+        ('income', 'Income Head'),
+        ('asset', 'Asset / Bank / Cash'),
+        ('liability', 'Liability Head'),
+    ]
+    name = models.CharField(max_length=150, unique=True)
+    head_type = models.CharField(max_length=30, choices=HEAD_TYPES, default='expense')
+    description = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['head_type', 'name']
+
+    def __str__(self):
+        return f"{self.name} ({self.get_head_type_display()})"
+
+
+class AccountVoucher(models.Model):
+    VOUCHER_TYPES = [
+        ('payment', 'Payment Voucher'),
+        ('receipt', 'Receipt Voucher'),
+        ('journal', 'Journal Voucher'),
+        ('deposit', 'Deposit Voucher'),
+    ]
+    voucher_no = models.CharField(max_length=50, unique=True, blank=True)
+    voucher_type = models.CharField(max_length=20, choices=VOUCHER_TYPES)
+    head = models.ForeignKey(AccountHead, on_delete=models.SET_NULL, null=True, blank=True, related_name='vouchers')
+    head_name = models.CharField(max_length=150, blank=True, null=True)
+    date = models.DateField(default=datetime.date.today)
+    party_name = models.CharField(max_length=200, blank=True, null=True, help_text="Paid To / Received From / Particulars")
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    payment_mode = models.CharField(max_length=50, default='Cash', choices=[
+        ('Cash', 'Cash'),
+        ('Bank Transfer', 'Bank Transfer (NEFT/IMPS)'),
+        ('UPI', 'UPI / QR Code'),
+        ('Cheque', 'Cheque'),
+        ('Card', 'Credit / Debit Card'),
+    ])
+    reference_no = models.CharField(max_length=100, blank=True, null=True, help_text="Cheque / UTR / Txn ID")
+    narration = models.TextField(blank=True, null=True, help_text="Remarks / Note")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-date', '-id']
+
+    def save(self, *args, **kwargs):
+        if not self.voucher_no:
+            prefix_map = {
+                'payment': 'PAY',
+                'receipt': 'REC',
+                'journal': 'JRN',
+                'deposit': 'DEP',
+            }
+            pref = prefix_map.get(self.voucher_type, 'VCH')
+            date_str = (self.date or datetime.date.today()).strftime('%Y%m')
+            count = AccountVoucher.objects.filter(voucher_type=self.voucher_type).count() + 1
+            self.voucher_no = f"{pref}-{date_str}-{count:04d}"
+        if self.head and not self.head_name:
+            self.head_name = self.head.name
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.voucher_no} - {self.get_voucher_type_display()} - ₹{self.amount}"

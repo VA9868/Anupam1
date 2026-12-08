@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, re_path
 from . import views
 
 urlpatterns = [
@@ -40,6 +40,11 @@ urlpatterns = [
     path('dashboard/save-lab-payment/', views.save_lab_payment_view, name='save_lab_payment'),
     path('dashboard/delete-lab-payment/<int:payment_id>/', views.delete_lab_payment_view, name='delete_lab_payment'),
     path('dashboard/get-lab-payments/<str:lab_name>/', views.get_lab_payments_view, name='get_lab_payments'),
+    path('dashboard/accounts/save-voucher/', views.save_account_voucher_view, name='save_account_voucher'),
+    path('dashboard/accounts/delete-voucher/<int:voucher_id>/', views.delete_account_voucher_view, name='delete_account_voucher'),
+    path('dashboard/accounts/save-head/', views.save_account_head_view, name='save_account_head'),
+    path('dashboard/accounts/delete-head/<int:head_id>/', views.delete_account_head_view, name='delete_account_head'),
+    re_path(r'^dashboard/print-voucher/(?:(?P<voucher_id>[0-9]+)/)?$', views.print_account_voucher_view, name='print_account_voucher'),
 
     path('register/', views.register_view, name='register'),
     path('replace-password/', views.replace_password_view, name='replace_password'),

@@ -260,6 +260,243 @@
       }
     }
     window.filterPatientDirectoryTable = filterPatientDirectoryTable;
+
+    function filterAppointmentsSearch(query) {
+      if (typeof window.applyAppointmentsFilter === 'function') {
+        window.currentApptSearchQuery = (query || '').toLowerCase().trim();
+        window.applyAppointmentsFilter();
+      }
+    }
+    window.filterAppointmentsSearch = filterAppointmentsSearch;
+
+    function openAddVoucherModal(type) {
+      const typeInput = document.getElementById('vch_type_input');
+      const idInput = document.getElementById('vch_id_input');
+      const title = document.getElementById('voucherModalTitle');
+      const partyLabel = document.getElementById('vch_party_label');
+      const partyInput = document.getElementById('vch_party_name');
+      const submitBtn = document.getElementById('vch_submit_btn');
+      const customHead = document.getElementById('vch_custom_head');
+      const selHead = document.getElementById('vch_head_id');
+
+      if (idInput) idInput.value = '';
+      if (typeInput) typeInput.value = type;
+      if (customHead) {
+        customHead.style.display = 'none';
+        customHead.value = '';
+      }
+
+      if (type === 'payment') {
+        if (title) title.innerHTML = '<i class="fas fa-arrow-circle-up" style="color: #ef4444; margin-right: 6px;"></i>New Payment Voucher';
+        if (partyLabel) partyLabel.textContent = 'Paid To / Beneficiary *';
+        if (partyInput) partyInput.placeholder = 'e.g. Apex Dental Depot / Clinic Landlord / Dr. Anoop';
+        if (submitBtn) {
+          submitBtn.style.background = '#ef4444';
+          submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Save Payment Voucher';
+        }
+        filterHeadOptionsByType('expense');
+      } else if (type === 'receipt') {
+        if (title) title.innerHTML = '<i class="fas fa-arrow-circle-down" style="color: #10b981; margin-right: 6px;"></i>New Receipt Voucher';
+        if (partyLabel) partyLabel.textContent = 'Received From / Patient *';
+        if (partyInput) partyInput.placeholder = 'e.g. Rahul Sharma / Sreelakshmi / Consultation Patient';
+        if (submitBtn) {
+          submitBtn.style.background = '#10b981';
+          submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Save Receipt Voucher';
+        }
+        filterHeadOptionsByType('income');
+      } else if (type === 'journal') {
+        if (title) title.innerHTML = '<i class="fas fa-book" style="color: #2563eb; margin-right: 6px;"></i>New Journal Voucher';
+        if (partyLabel) partyLabel.textContent = 'Particulars / Transfer Details *';
+        if (partyInput) partyInput.placeholder = 'e.g. End of Month Doctor Adjustment / Inter-account Journal';
+        if (submitBtn) {
+          submitBtn.style.background = '#2563eb';
+          submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Save Journal Voucher';
+        }
+        showAllHeadOptions();
+      } else if (type === 'deposit') {
+        if (title) title.innerHTML = '<i class="fas fa-university" style="color: #8b5cf6; margin-right: 6px;"></i>New Deposit / Contra Voucher';
+        if (partyLabel) partyLabel.textContent = 'Deposit Into (Bank / Branch) *';
+        if (partyInput) partyInput.placeholder = 'e.g. SBI Vaikom Branch Current A/c (Cash Deposit)';
+        if (submitBtn) {
+          submitBtn.style.background = '#8b5cf6';
+          submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Save Deposit Voucher';
+        }
+        filterHeadOptionsByType('asset');
+      }
+
+      openModal('addVoucherModal');
+    }
+    window.openAddVoucherModal = openAddVoucherModal;
+
+    function filterHeadOptionsByType(targetType) {
+      const sel = document.getElementById('vch_head_id');
+      if (!sel) return;
+      let firstMatch = null;
+      Array.from(sel.options).forEach(opt => {
+        const t = opt.getAttribute('data-type');
+        if (t) {
+          if (t === targetType) {
+            opt.style.display = '';
+            if (!firstMatch) firstMatch = opt.value;
+          } else {
+            opt.style.display = '';
+          }
+        }
+      });
+      if (firstMatch) sel.value = firstMatch;
+    }
+    window.filterHeadOptionsByType = filterHeadOptionsByType;
+
+    function showAllHeadOptions() {
+      const sel = document.getElementById('vch_head_id');
+      if (!sel) return;
+      Array.from(sel.options).forEach(opt => opt.style.display = '');
+    }
+    window.showAllHeadOptions = showAllHeadOptions;
+
+    function checkCustomHead(selectEl) {
+      const customInput = document.getElementById('vch_custom_head');
+      if (customInput) {
+        if (selectEl.value === 'custom') {
+          customInput.style.display = 'block';
+          customInput.required = true;
+          customInput.focus();
+        } else {
+          customInput.style.display = 'none';
+          customInput.required = false;
+        }
+      }
+    }
+    window.checkCustomHead = checkCustomHead;
+
+    function filterAccountVouchers(type) {
+      const buttons = ['btnAccAll', 'btnAccPayment', 'btnAccReceipt', 'btnAccJournal', 'btnAccDeposit'];
+      buttons.forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.classList.remove('active');
+      });
+      const mapBtn = {
+        'all': 'btnAccAll',
+        'payment': 'btnAccPayment',
+        'receipt': 'btnAccReceipt',
+        'journal': 'btnAccJournal',
+        'deposit': 'btnAccDeposit',
+      };
+      if (mapBtn[type]) {
+        const activeBtn = document.getElementById(mapBtn[type]);
+        if (activeBtn) activeBtn.classList.add('active');
+      }
+
+      const rows = document.querySelectorAll('.voucher-row');
+      let count = 0;
+      rows.forEach(r => {
+        const rowType = r.getAttribute('data-type');
+        const show = (type === 'all' || rowType === type);
+        r.style.display = show ? '' : 'none';
+        if (show) count++;
+      });
+
+      const noResults = document.getElementById('voucherSearchNoResultsRow');
+      if (noResults) {
+        noResults.style.display = (count === 0 && rows.length > 0) ? '' : 'none';
+      }
+    }
+    window.filterAccountVouchers = filterAccountVouchers;
+
+    function filterAccountVoucherSearch(query) {
+      const q = (query || '').toLowerCase().trim();
+      const rows = document.querySelectorAll('.voucher-row');
+      let count = 0;
+      rows.forEach(r => {
+        const text = (r.textContent || '').toLowerCase();
+        const show = (!q || text.includes(q));
+        r.style.display = show ? '' : 'none';
+        if (show) count++;
+      });
+      const noResults = document.getElementById('voucherSearchNoResultsRow');
+      const noResultsMsg = document.getElementById('voucherSearchNoResultsMsg');
+      if (noResults) {
+        if (count === 0 && rows.length > 0 && q) {
+          noResults.style.display = '';
+          if (noResultsMsg) noResultsMsg.innerHTML = `No vouchers match "<strong>${q}</strong>".`;
+        } else {
+          noResults.style.display = 'none';
+        }
+      }
+    }
+    window.filterAccountVoucherSearch = filterAccountVoucherSearch;
+
+    function filterAccountByMode(mode) {
+      const buttons = ['btnAccAll', 'btnAccPayment', 'btnAccReceipt', 'btnAccJournal', 'btnAccDeposit', 'btnAccCash', 'btnAccUPI'];
+      buttons.forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.classList.remove('active');
+      });
+      if (mode === 'Cash') {
+        const b = document.getElementById('btnAccCash');
+        if (b) b.classList.add('active');
+      } else if (mode === 'UPI') {
+        const b = document.getElementById('btnAccUPI');
+        if (b) b.classList.add('active');
+      }
+
+      const rows = document.querySelectorAll('.voucher-row');
+      let count = 0;
+      rows.forEach(r => {
+        const rowMode = (r.getAttribute('data-mode') || '').toLowerCase();
+        const show = (rowMode === mode.toLowerCase());
+        r.style.display = show ? '' : 'none';
+        if (show) count++;
+      });
+
+      const noResults = document.getElementById('voucherSearchNoResultsRow');
+      const noResultsMsg = document.getElementById('voucherSearchNoResultsMsg');
+      if (noResults) {
+        noResults.style.display = (count === 0 && rows.length > 0) ? '' : 'none';
+        if (noResultsMsg) noResultsMsg.innerHTML = `No ${mode} vouchers found.`;
+      }
+    }
+    window.filterAccountByMode = filterAccountByMode;
+
+    function filterAccountByModeAndType(mode, type) {
+      const buttons = ['btnAccAll', 'btnAccPayment', 'btnAccReceipt', 'btnAccJournal', 'btnAccDeposit', 'btnAccCash', 'btnAccUPI'];
+      buttons.forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.classList.remove('active');
+      });
+
+      const rows = document.querySelectorAll('.voucher-row');
+      let count = 0;
+      rows.forEach(r => {
+        const rowMode = (r.getAttribute('data-mode') || '').toLowerCase();
+        const rowType = (r.getAttribute('data-type') || '').toLowerCase();
+        const show = (rowMode === mode.toLowerCase() && rowType === type.toLowerCase());
+        r.style.display = show ? '' : 'none';
+        if (show) count++;
+      });
+
+      const noResults = document.getElementById('voucherSearchNoResultsRow');
+      const noResultsMsg = document.getElementById('voucherSearchNoResultsMsg');
+      if (noResults) {
+        noResults.style.display = (count === 0 && rows.length > 0) ? '' : 'none';
+        if (noResultsMsg) noResultsMsg.innerHTML = `No ${type} vouchers with mode "${mode}".`;
+      }
+    }
+    window.filterAccountByModeAndType = filterAccountByModeAndType;
+
+    function toggleAccountHeadsView() {
+      const sec = document.getElementById('accountHeadsSection');
+      const btn = document.getElementById('btnAccHeads');
+      if (sec) {
+        const isHidden = (sec.style.display === 'none' || !sec.style.display);
+        sec.style.display = isHidden ? 'block' : 'none';
+        if (btn) {
+          if (isHidden) btn.classList.add('active');
+          else btn.classList.remove('active');
+        }
+      }
+    }
+    window.toggleAccountHeadsView = toggleAccountHeadsView;
   </script>
 </head>
 
@@ -437,8 +674,7 @@
           <div class="profile-dropdown" id="profileDropdown">
             <div
               style="padding: 12px 16px; border-bottom: 1px solid var(--border-color); font-size: 0.775rem; color: var(--text-light);">
-              SIGNED IN AS<br><strong style="color: var(--text-main); font-size: 0.85rem;">{{
-                user.username|default:"Admin" }}</strong>
+              SIGNED IN AS<br><strong style="color: var(--text-main); font-size: 0.85rem;">{{ user.username|default:"Admin" }}</strong>
             </div>
             <a href="{% url 'home' %}" class="dropdown-item">
               <i class="fas fa-globe"></i> Visit Website
@@ -706,14 +942,18 @@
             <button class="filter-btn active" id="btnApptToday" onclick="filterAppointmentsDate('today')">
               <i class="fas fa-calendar-day" style="color: #2563eb; margin-right: 4px;"></i>Now Date ({{ today }})
             </button>
+            <button class="filter-btn" id="btnApptAll" onclick="filterAppointmentsDate('all')">
+              <i class="fas fa-list-ul" style="margin-right: 4px;"></i>All Appointments ({{ appointments|length }})
+            </button>
 
-            <!-- PATIENT NAME SEARCH -->
+            <!-- PATIENT & APPOINTMENT SEARCH -->
             <div style="position: relative; display: flex; align-items: center; margin-left: 4px;">
               <i class="fas fa-search"
-                style="position: absolute; left: 10px; color: #94a3b8; font-size: 0.78rem; pointer-events: none;"></i>
-              <input type="text" id="apptPatientSearchInput" placeholder="Search patient name..."
+                style="position: absolute; left: 10px; color: #94a3b8; font-size: 0.82rem; pointer-events: none;"></i>
+              <input type="search" id="apptPatientSearchInput" placeholder="Search patient, ID, phone, doctor, service..."
+                oninput="filterAppointmentsSearch(this.value)"
                 onkeyup="filterAppointmentsSearch(this.value)"
-                style="padding: 6px 12px 6px 28px; font-size: 0.82rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; width: 190px; outline: none; transition: border-color 0.2s ease;"
+                style="padding: 7px 12px 7px 30px; font-size: 0.82rem; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #ffffff; width: 280px; outline: none; transition: border-color 0.2s ease;"
                 onfocus="this.style.borderColor='#2563eb';" onblur="this.style.borderColor='#cbd5e1';">
             </div>
           </div>
@@ -746,8 +986,14 @@
             </thead>
             <tbody>
               {% for a in appointments %}
-              <tr class="appointment-row" data-date="{{ a.preferred_date|date:'Y-m-d'|default:a.preferred_date }}"
-                data-patient="{% if a.first_name %}{{ a.first_name }} {{ a.last_name }}{% else %}{{ a.patient_name|default:'' }}{% endif %}">
+              <tr class="appointment-row"
+                data-date="{{ a.preferred_date|date:'Y-m-d'|default:a.preferred_date }}"
+                data-id="{{ a.formatted_id|default:a.id }}"
+                data-patient="{% if a.first_name %}{{ a.first_name }} {{ a.last_name }}{% else %}{{ a.patient_name|default:'' }}{% endif %}"
+                data-phone="{{ a.phone|default:'' }}"
+                data-doctor="{{ a.doctor_name|default:'' }}"
+                data-service="{{ a.service_name|default:'' }}"
+                data-status="{{ a.status|default:'' }}">
                 <td><strong>{{ a.formatted_id }}</strong></td>
                 <td class="patient-interactive-cell">
                   <a href="javascript:void(0)" class="patient-link-btn" title="Click to open Teeth Chart &amp; Payment"
@@ -759,12 +1005,10 @@
                     data-doctor="{{ a.doctor_name|default:'Dr. Anoop' }}"
                     onclick="openClinicalHubFromBtn(this, 'chart')">
                     <i class="fas fa-tooth" style="color: #2563eb; font-size: 0.85rem;"></i>
-                    <span>{% if a.first_name %}{{ a.first_name }} {{ a.last_name }}{% else %}{{
-                      a.patient_name|default:'Patient' }}{% endif %}</span>
+                    <span>{% if a.first_name %}{{ a.first_name }} {{ a.last_name }}{% else %}{{ a.patient_name|default:'Patient' }}{% endif %}</span>
                     <i class="fas fa-external-link-alt patient-link-icon"></i>
                   </a>
-                  {% if a.age %}<span style="font-size: 0.75rem; color: #94a3b8;">Age: {{ a.age }} | {{
-                    a.gender|default:"-" }}</span>{% endif %}
+                  {% if a.age %}<span style="font-size: 0.75rem; color: #94a3b8;">Age: {{ a.age }} | {{ a.gender|default:"-" }}</span>{% endif %}
                   <div class="patient-quick-pills">
                     <button type="button" class="btn-quick-pill btn-pill-chart" title="Open Teeth Chart"
                       data-id="{{ a.id }}" data-code="{{ a.formatted_id }}"
@@ -803,8 +1047,7 @@
                 <td style="font-weight: 600; color: #1e293b; white-space: nowrap;">
                   <i class="far fa-calendar-alt" style="color: #2563eb; margin-right: 6px;"></i>{{ a.preferred_date }}
                 </td>
-                <td><span style="background: #f1f5f9; padding: 4px 8px; border-radius: 6px; font-weight: 500;">{{
-                    a.service_name }}</span></td>
+                <td><span style="background: #f1f5f9; padding: 4px 8px; border-radius: 6px; font-weight: 500;">{{ a.service_name|default:'General Consultation' }}</span></td>
                 <td>{{ a.doctor_name }}</td>
                 <td>
                   {% if a.has_chart %}
@@ -880,7 +1123,7 @@
                       style="color: #7c3aed; background: #f5f3ff; border-color: #ddd6fe;">
                       <i class="fas fa-id-card"></i>
                     </a>
-                    <a href="{% url 'print_clinical_notes' %}?id={{ a.id }}&pid={{ a.formatted_id }}&name={% if a.first_name %}{{ a.first_name|urlencode }}+{{ a.last_name|urlencode }}{% else %}{{ a.patient_name|urlencode }}{% endif %}&age={{ a.age|default:'' }}&gender={{ a.gender|default:'' }}&doctor={{ a.doctor_name|default:'Dr. Anoop'|urlencode }}&date={{ a.preferred_date|date:'d/m/Y'|default:'' }}"
+                    <a href="{% url 'print_clinical_notes' %}?id={{ a.id }}&pid={{ a.formatted_id }}&name={% if a.first_name %}{{ a.first_name|urlencode }}+{{ a.last_name|urlencode }}{% else %}{{ a.patient_name|urlencode }}{% endif %}&age={{ a.age|default:'' }}&gender={{ a.gender|default:'' }}&doctor={{ a.doctor_name|default:'Dr. Anoop'|urlencode }}&service={{ a.service_name|default:'General Consultation'|urlencode }}&date={{ a.preferred_date|date:'d/m/Y'|default:'' }}"
                       class="btn-action-icon" title="Print Clinical Notes Pad (A5)"
                       style="color: #0f766e; background: #ecfdf5; border-color: #a7f3d0;">
                       <i class="fas fa-notes-medical"></i>
@@ -890,16 +1133,28 @@
               </tr>
               {% empty %}
               <tr>
-                <td colspan="8" class="empty-row-td">No appointments found.</td>
+                <td colspan="9" class="empty-row-td">No appointments found.</td>
               </tr>
               {% endfor %}
               <tr id="apptNoResultsRow" style="display: none;">
-                <td colspan="8" class="empty-row-td" style="text-align: center; padding: 24px; color: #64748b;">
+                <td colspan="9" class="empty-row-td" style="text-align: center; padding: 26px; color: #64748b;">
                   <i class="far fa-calendar-times"
                     style="font-size: 1.8rem; margin-bottom: 8px; display: block; color: #cbd5e1;"></i>
-                  No appointments found for the selected date. <a href="javascript:void(0)"
-                    onclick="filterAppointmentsDate('all')" style="color: var(--primary-blue); font-weight: 600;">Show
-                    All Appointments</a>
+                  <div id="apptNoResultsMsg" style="font-size: 0.88rem; color: #475569; margin-bottom: 10px;">
+                    No appointments found for the selected date.
+                  </div>
+                  <div style="display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
+                    <button type="button" class="btn-sm"
+                      onclick="document.getElementById('apptPatientSearchInput').value=''; filterAppointmentsSearch(''); filterAppointmentsDate('all');"
+                      style="color: #2563eb; background: #eff6ff; border: 1px solid #bfdbfe; padding: 6px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                      <i class="fas fa-list-ul"></i> Show All Appointments
+                    </button>
+                    <button type="button" class="btn-sm"
+                      onclick="document.getElementById('apptPatientSearchInput').value=''; filterAppointmentsSearch(''); filterAppointmentsDate('today');"
+                      style="color: #475569; background: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                      <i class="fas fa-undo"></i> Reset to Today
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -1372,51 +1627,302 @@
       </div>
     </div>
 
-    <!-- TAB 5: ACCOUNTS & INVOICES VIEW -->
+    <!-- TAB 5: ACCOUNTS MANAGEMENT (PAYMENT, RECEIPT, JOURNAL, DEPOSIT, ADD HEAD) -->
     <div id="section-accounts" class="content-section" style="display: none;">
       <div class="dash-panel" style="padding: 24px;">
-        <div class="panel-header" style="padding: 0 0 16px 0;">
-          <h2 class="panel-title">Accounts & Billing Ledger</h2>
-          <button class="btn-primary-submit" onclick="openModal('newInvoiceModal')">
-            <i class="fas fa-receipt"></i> Generate Invoice
-          </button>
+        <div class="panel-header" style="padding: 0 0 18px 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; border-bottom: 1.5px solid #e2e8f0; margin-bottom: 20px;">
+          <div>
+            <h2 class="panel-title" style="margin: 0; display: flex; align-items: center; gap: 8px;">
+              <i class="fas fa-file-invoice-dollar" style="color: #2563eb;"></i> Accounts 
+            </h2>
+            <p style="font-size: 0.8rem; color: #64748b; margin: 3px 0 0 0;">Day book vouchers, cash flow, receipts, payments, and account heads</p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn-voucher btn-voucher-payment" onclick="openAddVoucherModal('payment')"
+              style="background: #ef4444; color: #ffffff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.825rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.25); transition: all 0.2s;">
+              <i class="fas fa-arrow-circle-up"></i> Payment
+            </button>
+            <button type="button" class="btn-voucher btn-voucher-receipt" onclick="openAddVoucherModal('receipt')"
+              style="background: #10b981; color: #ffffff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.825rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25); transition: all 0.2s;">
+              <i class="fas fa-arrow-circle-down"></i> Receipt
+            </button>
+            <button type="button" class="btn-voucher btn-voucher-journal" onclick="openAddVoucherModal('journal')"
+              style="background: #2563eb; color: #ffffff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.825rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25); transition: all 0.2s;">
+              <i class="fas fa-book"></i> Journal
+            </button>
+            <button type="button" class="btn-voucher btn-voucher-deposit" onclick="openAddVoucherModal('deposit')"
+              style="background: #8b5cf6; color: #ffffff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.825rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(139, 92, 246, 0.25); transition: all 0.2s;">
+              <i class="fas fa-university"></i> Deposit
+            </button>
+            <button type="button" class="btn-voucher btn-voucher-head" onclick="openModal('addAccountHeadModal')"
+              style="background: #0284c7; color: #ffffff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.825rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25); transition: all 0.2s;">
+              <i class="fas fa-plus-circle"></i> Add Head
+            </button>
+          </div>
         </div>
+
+        <!-- ACCOUNTS FINANCIAL METRICS / CARDS (TOTAL RECEIPT & PAYMENT WITH OPEN TOTAL CASH & TOTAL UPI) -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 22px;">
+          <!-- TOTAL RECEIPTS (INCOME) WITH OPEN TOTAL CASH & TOTAL UPI -->
+          <div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 0.775rem; font-weight: 700; color: #065f46; text-transform: uppercase; letter-spacing: 0.5px;">Total Receipts</span>
+              <span style="background: #10b981; color: #ffffff; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;"><i class="fas fa-arrow-down"></i></span>
+            </div>
+            <div style="font-size: 1.6rem; font-weight: 800; color: #047857; margin-top: 4px;">₹{{ total_receipts|floatformat:2 }}</div>
+            <div style="font-size: 0.72rem; color: #059669; margin-bottom: 10px;">Total clinical &amp; patient collections</div>
+
+            <!-- OPEN TOTAL CASH & TOTAL UPI BREAKDOWN SUB-BOX -->
+            <div style="background: rgba(255, 255, 255, 0.85); border: 1px solid #a7f3d0; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <div style="cursor: pointer; flex: 1;" onclick="filterAccountByModeAndType('Cash', 'receipt')" title="Click to view Cash Receipts">
+                <span style="font-size: 0.7rem; color: #065f46; font-weight: 700; display: block;"><i class="fas fa-money-bill-wave" style="color: #10b981; margin-right: 3px;"></i>Total Cash</span>
+                <span style="font-size: 0.95rem; font-weight: 800; color: #047857;">₹{{ receipt_cash|floatformat:2 }}</span>
+              </div>
+              <div style="width: 1px; height: 28px; background: #a7f3d0;"></div>
+              <div style="cursor: pointer; flex: 1; text-align: right;" onclick="filterAccountByModeAndType('UPI', 'receipt')" title="Click to view UPI Receipts">
+                <span style="font-size: 0.7rem; color: #065f46; font-weight: 700; display: block;"><i class="fas fa-mobile-alt" style="color: #059669; margin-right: 3px;"></i>Total UPI</span>
+                <span style="font-size: 0.95rem; font-weight: 800; color: #059669;">₹{{ receipt_upi|floatformat:2 }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOTAL PAYMENTS (EXPENSE) WITH OPEN TOTAL CASH & TOTAL UPI -->
+          <div style="background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); border: 1.5px solid #fecaca; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(239, 68, 68, 0.08);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 0.775rem; font-weight: 700; color: #991b1b; text-transform: uppercase; letter-spacing: 0.5px;">Total Payments</span>
+              <span style="background: #ef4444; color: #ffffff; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;"><i class="fas fa-arrow-up"></i></span>
+            </div>
+            <div style="font-size: 1.6rem; font-weight: 800; color: #b91c1c; margin-top: 4px;">₹{{ total_payments|floatformat:2 }}</div>
+            <div style="font-size: 0.72rem; color: #dc2626; margin-bottom: 10px;">Clinic expenses, materials, rent</div>
+
+            <!-- OPEN TOTAL CASH & TOTAL UPI BREAKDOWN SUB-BOX -->
+            <div style="background: rgba(255, 255, 255, 0.85); border: 1px solid #fecaca; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <div style="cursor: pointer; flex: 1;" onclick="filterAccountByModeAndType('Cash', 'payment')" title="Click to view Cash Payments">
+                <span style="font-size: 0.7rem; color: #991b1b; font-weight: 700; display: block;"><i class="fas fa-money-bill-wave" style="color: #ef4444; margin-right: 3px;"></i>Total Cash</span>
+                <span style="font-size: 0.95rem; font-weight: 800; color: #b91c1c;">₹{{ payment_cash|floatformat:2 }}</span>
+              </div>
+              <div style="width: 1px; height: 28px; background: #fecaca;"></div>
+              <div style="cursor: pointer; flex: 1; text-align: right;" onclick="filterAccountByModeAndType('UPI', 'payment')" title="Click to view UPI Payments">
+                <span style="font-size: 0.7rem; color: #991b1b; font-weight: 700; display: block;"><i class="fas fa-mobile-alt" style="color: #dc2626; margin-right: 3px;"></i>Total UPI</span>
+                <span style="font-size: 0.95rem; font-weight: 800; color: #dc2626;">₹{{ payment_upi|floatformat:2 }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOTAL CASH IN HAND (NET CASH REGISTER) -->
+          <div style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border: 1.5px solid #86efac; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(34, 197, 94, 0.08);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 0.775rem; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.5px;">Total Cash in Hand</span>
+              <span style="background: #22c55e; color: #ffffff; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;"><i class="fas fa-wallet"></i></span>
+            </div>
+            <div style="font-size: 1.6rem; font-weight: 800; color: #15803d; margin-top: 4px;">₹{{ total_cash_balance|floatformat:2 }}</div>
+            <div style="font-size: 0.72rem; color: #16a34a; margin-bottom: 10px;">Cash receipts minus cash expenses</div>
+            <div style="background: rgba(255, 255, 255, 0.85); border: 1px solid #86efac; border-radius: 8px; padding: 7px 10px; font-size: 0.76rem; color: #166534; display: flex; justify-content: space-between;">
+              <span><strong>Cash In:</strong> ₹{{ receipt_cash|floatformat:0 }}</span>
+              <span><strong>Cash Out:</strong> ₹{{ payment_cash|floatformat:0 }}</span>
+            </div>
+          </div>
+
+          <!-- TOTAL UPI DIGITAL BALANCE -->
+          <div style="background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%); border: 1.5px solid #c7d2fe; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.08);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 0.775rem; font-weight: 700; color: #3730a3; text-transform: uppercase; letter-spacing: 0.5px;">Total UPI Collections</span>
+              <span style="background: #6366f1; color: #ffffff; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;"><i class="fas fa-mobile-alt"></i></span>
+            </div>
+            <div style="font-size: 1.6rem; font-weight: 800; color: #4338ca; margin-top: 4px;">₹{{ total_upi_balance|floatformat:2 }}</div>
+            <div style="font-size: 0.72rem; color: #4f46e5; margin-bottom: 10px;">PhonePe, GooglePay &amp; QR settlements</div>
+            <div style="background: rgba(255, 255, 255, 0.85); border: 1px solid #c7d2fe; border-radius: 8px; padding: 7px 10px; font-size: 0.76rem; color: #3730a3; display: flex; justify-content: space-between;">
+              <span><strong>UPI In:</strong> ₹{{ receipt_upi|floatformat:0 }}</span>
+              <span><strong>UPI Out:</strong> ₹{{ payment_upi|floatformat:0 }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- FILTER PILLS & LIVE SEARCH BAR -->
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="filter-btn active" id="btnAccAll" onclick="filterAccountVouchers('all')">
+              <i class="fas fa-list-ul" style="margin-right: 4px;"></i>All Vouchers ({{ account_vouchers|length }})
+            </button>
+            <button type="button" class="filter-btn" id="btnAccPayment" onclick="filterAccountVouchers('payment')">
+              <i class="fas fa-arrow-circle-up" style="color: #ef4444; margin-right: 4px;"></i>Payments
+            </button>
+            <button type="button" class="filter-btn" id="btnAccReceipt" onclick="filterAccountVouchers('receipt')">
+              <i class="fas fa-arrow-circle-down" style="color: #10b981; margin-right: 4px;"></i>Receipts
+            </button>
+            <button type="button" class="filter-btn" id="btnAccCash" onclick="filterAccountByMode('Cash')">
+              <i class="fas fa-money-bill-wave" style="color: #10b981; margin-right: 4px;"></i>Total Cash (₹{{ total_cash_balance|floatformat:0 }})
+            </button>
+            <button type="button" class="filter-btn" id="btnAccUPI" onclick="filterAccountByMode('UPI')">
+              <i class="fas fa-mobile-alt" style="color: #6366f1; margin-right: 4px;"></i>Total UPI (₹{{ total_upi_balance|floatformat:0 }})
+            </button>
+            <button type="button" class="filter-btn" id="btnAccJournal" onclick="filterAccountVouchers('journal')">
+              <i class="fas fa-book" style="color: #2563eb; margin-right: 4px;"></i>Journals
+            </button>
+            <button type="button" class="filter-btn" id="btnAccDeposit" onclick="filterAccountVouchers('deposit')">
+              <i class="fas fa-university" style="color: #8b5cf6; margin-right: 4px;"></i>Deposits
+            </button>
+            <button type="button" class="filter-btn" id="btnAccHeads" onclick="toggleAccountHeadsView()">
+              <i class="fas fa-tags" style="color: #0284c7; margin-right: 4px;"></i>Account Heads ({{ account_heads|length }})
+            </button>
+          </div>
+
+          <!-- SEARCH INPUT -->
+          <div style="position: relative; display: flex; align-items: center; min-width: 280px;">
+            <i class="fas fa-search" style="position: absolute; left: 12px; color: #94a3b8; font-size: 0.8rem; pointer-events: none;"></i>
+            <input type="search" id="accountVoucherSearchInput" placeholder="Search voucher #, party, head, amount, note..."
+              oninput="filterAccountVoucherSearch(this.value)"
+              onkeyup="filterAccountVoucherSearch(this.value)"
+              style="width: 100%; padding: 7px 12px 7px 32px; font-size: 0.825rem; border-radius: 8px; border: 1.5px solid #cbd5e1; outline: none; background: #ffffff;">
+          </div>
+        </div>
+
+        <!-- ACCOUNT HEADS COLLAPSIBLE PANEL -->
+        <div id="accountHeadsSection" style="display: none; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 18px; margin-bottom: 20px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 6px;">
+              <i class="fas fa-tags" style="color: #0284c7;"></i> Chart of Account Heads
+            </h3>
+            <button type="button" class="btn-sm" onclick="openModal('addAccountHeadModal')"
+              style="background: #0284c7; color: #ffffff; border: none; padding: 5px 12px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+              <i class="fas fa-plus"></i> Add New Head
+            </button>
+          </div>
+          <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
+            <table class="cases-table" style="background: #ffffff;">
+              <thead>
+                <tr>
+                  <th>Head Name</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                  <th>Created</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for h in account_heads %}
+                <tr>
+                  <td><strong>{{ h.name }}</strong></td>
+                  <td>
+                    <span class="badge" style="{% if h.head_type == 'income' %}background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% elif h.head_type == 'expense' %}background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;{% elif h.head_type == 'asset' %}background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe;{% else %}background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe;{% endif %}">
+                      {{ h.get_head_type_display }}
+                    </span>
+                  </td>
+                  <td style="color: #64748b; font-size: 0.8rem;">{{ h.description|default:"-" }}</td>
+                  <td style="color: #64748b; font-size: 0.775rem;">{{ h.created_at|date:"M d, Y" }}</td>
+                  <td style="text-align: right;">
+                    <form action="{% url 'delete_account_head' h.id %}" method="POST" style="display: inline;" onsubmit="return confirm('Delete account head {{ h.name }}?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-action-icon" style="color: #ef4444; background: #fef2f2; border: 1px solid #fecaca;" title="Delete Head">
+                        <i class="fas fa-trash-alt"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="5" class="empty-row-td">No account heads created yet.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VOUCHERS LEDGER TABLE -->
         <div class="table-responsive">
-          <table class="cases-table">
+          <table class="cases-table" id="accountVouchersTable">
             <thead>
               <tr>
-                <th>Invoice #</th>
-                <th>Patient</th>
-                <th>Service</th>
-                <th>Doctor</th>
-                <th>Amount</th>
-                <th>Payment Mode</th>
-                <th>Status</th>
+                <th>Voucher #</th>
                 <th>Date</th>
+                <th>Type</th>
+                <th>Account Head</th>
+                <th>Party / Particulars</th>
+                <th>Payment Mode</th>
+                <th>Reference #</th>
+                <th style="text-align: right;">Amount (₹)</th>
+                <th>Narration</th>
+                <th style="text-align: right; width: 90px;">Action</th>
               </tr>
             </thead>
             <tbody>
-              {% for inv in invoices %}
-              <tr>
-                <td><strong>{{ inv.invoice_id }}</strong></td>
-                <td>{{ inv.patient_name }}</td>
-                <td>{{ inv.treatment }}</td>
-                <td><span style="font-size: 0.825rem; color: #334155;"><i class="fas fa-user-md" style="color: #0284c7; margin-right: 4px;"></i>{{ inv.doctor_name|default:"Dr. Anoop" }}</span></td>
-                <td style="font-weight: 700; color: #0f172a;">₹{{ inv.amount }}</td>
-                <td>{{ inv.payment_mode }}</td>
+              {% for v in account_vouchers %}
+              <tr class="voucher-row" data-type="{{ v.voucher_type }}" data-mode="{{ v.payment_mode }}" data-head="{{ v.head_name|default:'' }}" data-party="{{ v.party_name|default:'' }}" data-no="{{ v.voucher_no }}">
+                <td><strong style="color: #0f172a; font-family: monospace; font-size: 0.85rem;">{{ v.voucher_no }}</strong></td>
+                <td style="white-space: nowrap; font-size: 0.8rem; color: #334155;">{{ v.date|date:"d M Y" }}</td>
                 <td>
-                  <span
-                    class="badge {% if inv.payment_status == 'Paid' %}badge-completed{% else %}badge-in_progress{% endif %}">
-                    {{ inv.payment_status }}
+                  {% if v.voucher_type == 'payment' %}
+                  <span class="badge" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-weight: 700;">
+                    <i class="fas fa-arrow-circle-up" style="margin-right: 3px;"></i>Payment
+                  </span>
+                  {% elif v.voucher_type == 'receipt' %}
+                  <span class="badge" style="background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; font-weight: 700;">
+                    <i class="fas fa-arrow-circle-down" style="margin-right: 3px;"></i>Receipt
+                  </span>
+                  {% elif v.voucher_type == 'journal' %}
+                  <span class="badge" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; font-weight: 700;">
+                    <i class="fas fa-book" style="margin-right: 3px;"></i>Journal
+                  </span>
+                  {% elif v.voucher_type == 'deposit' %}
+                  <span class="badge" style="background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; font-weight: 700;">
+                    <i class="fas fa-university" style="margin-right: 3px;"></i>Deposit
+                  </span>
+                  {% endif %}
+                </td>
+                <td><strong style="color: #1e293b; font-size: 0.825rem;">{{ v.head_name|default:"General" }}</strong></td>
+                <td>{{ v.party_name|default:"-" }}</td>
+                <td>
+                  <span style="font-size: 0.775rem; background: #f1f5f9; padding: 2px 7px; border-radius: 4px; color: #475569; font-weight: 600;">
+                    {{ v.payment_mode }}
                   </span>
                 </td>
-                <td>{{ inv.created_at|date:"M d, Y" }}</td>
+                <td style="font-size: 0.775rem; color: #64748b; font-family: monospace;">{{ v.reference_no|default:"-" }}</td>
+                <td style="text-align: right; font-weight: 800; font-size: 0.9rem; {% if v.voucher_type == 'payment' %}color: #dc2626;{% elif v.voucher_type == 'receipt' %}color: #059669;{% elif v.voucher_type == 'deposit' %}color: #7c3aed;{% else %}color: #2563eb;{% endif %}">
+                  {% if v.voucher_type == 'payment' %}-₹{{ v.amount|floatformat:2 }}{% elif v.voucher_type == 'receipt' %}+₹{{ v.amount|floatformat:2 }}{% else %}₹{{ v.amount|floatformat:2 }}{% endif %}
+                </td>
+                <td style="font-size: 0.775rem; color: #64748b; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ v.narration|default:'' }}">
+                  {{ v.narration|default:"-" }}
+                </td>
+                <td style="text-align: right; white-space: nowrap;">
+                  <a href="{% url 'print_account_voucher' v.id %}" target="_blank" class="btn-action-icon" style="color: #0f766e; background: #ecfdf5; border: 1px solid #a7f3d0; margin-right: 4px;" title="Print Voucher (A5 Landscape)">
+                    <i class="fas fa-print"></i>
+                  </a>
+                  <form action="{% url 'delete_account_voucher' v.id %}" method="POST" style="margin: 0; display: inline;" onsubmit="return confirm('Delete voucher {{ v.voucher_no }} (₹{{ v.amount }})?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-action-icon" style="color: #ef4444; background: #fef2f2; border: 1px solid #fecaca;" title="Delete Voucher">
+                      <i class="fas fa-trash-alt"></i>
+                    </button>
+                  </form>
+                </td>
               </tr>
               {% empty %}
-              <tr>
-                <td colspan="8" class="empty-row-td">No invoices generated yet.</td>
+              <tr id="noVouchersRow">
+                <td colspan="10" class="empty-row-td" style="text-align: center; padding: 32px 20px; color: #64748b;">
+                  <i class="fas fa-file-invoice-dollar" style="font-size: 2.2rem; color: #cbd5e1; margin-bottom: 10px; display: block;"></i>
+                  <div style="font-weight: 600; font-size: 0.95rem; color: #1e293b; margin-bottom: 4px;">No Accounting Vouchers Recorded Yet</div>
+                  <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 14px;">Click any button above to record a Payment, Receipt, Journal, Deposit, or Add Head.</p>
+                  <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+                    <button type="button" class="btn-sm" onclick="openAddVoucherModal('payment')" style="background: #ef4444; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                      <i class="fas fa-arrow-circle-up"></i> Record Payment
+                    </button>
+                    <button type="button" class="btn-sm" onclick="openAddVoucherModal('receipt')" style="background: #10b981; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                      <i class="fas fa-arrow-circle-down"></i> Record Receipt
+                    </button>
+                  </div>
+                </td>
               </tr>
               {% endfor %}
+              <tr id="voucherSearchNoResultsRow" style="display: none;">
+                <td colspan="10" class="empty-row-td" style="text-align: center; padding: 26px; color: #64748b;">
+                  <i class="fas fa-search" style="font-size: 1.8rem; color: #cbd5e1; margin-bottom: 8px; display: block;"></i>
+                  <div id="voucherSearchNoResultsMsg" style="font-size: 0.88rem; font-weight: 600; color: #475569;">No vouchers match your search.</div>
+                  <button type="button" class="btn-sm" onclick="document.getElementById('accountVoucherSearchInput').value=''; filterAccountVoucherSearch(''); filterAccountVouchers('all');"
+                    style="margin-top: 8px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; padding: 5px 12px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                    Reset Filter
+                  </button>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -1751,8 +2257,7 @@
               <span><i class="fas fa-table-list" style="color: #0284c7; margin-right: 6px;"></i>Medicine Inventory
                 List</span>
               <span id="medInventoryCountBadge"
-                style="font-size: 0.72rem; background: #e0f2fe; color: #0284c7; padding: 2px 8px; border-radius: 999px; font-weight: 600;">{{
-                medicines.count|default:0 }} items</span>
+                style="font-size: 0.72rem; background: #e0f2fe; color: #0284c7; padding: 2px 8px; border-radius: 999px; font-weight: 600;">{{ medicines.count|default:0 }} items</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
               <div style="position: relative; display: flex; align-items: center;">
@@ -1921,8 +2426,7 @@
                 style="background: linear-gradient(180deg, #eaeaea 0%, #d5d5d5 100%); padding: 6px 10px; font-size: 0.82rem; font-weight: 700; color: #1e293b; text-align: center; border-bottom: 1px solid #bcbcbc; display: flex; align-items: center; justify-content: space-between;">
                 <span>Name</span>
                 <span id="labNameCountBadge"
-                  style="font-size: 0.68rem; background: #ffffff; color: #475569; padding: 1px 6px; border-radius: 999px;">{{
-                  dental_labs.count }} labs</span>
+                  style="font-size: 0.68rem; background: #ffffff; color: #475569; padding: 1px 6px; border-radius: 999px;">{{ dental_labs.count }} labs</span>
               </div>
               <div style="padding: 4px 6px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;">
                 <input type="text" id="searchLabNamesInput" placeholder="Filter lab name or city..."
@@ -1944,8 +2448,7 @@
                       <strong>{{ lab.name }}</strong>
                     </span>
                     {% if lab.city %}<small
-                      style="font-size: 0.68rem; color: #64748b; background: #f1f5f9; padding: 1px 5px; border-radius: 3px;">{{
-                      lab.city }}</small>{% endif %}
+                      style="font-size: 0.68rem; color: #64748b; background: #f1f5f9; padding: 1px 5px; border-radius: 3px;">{{ lab.city }}</small>{% endif %}
                   </span>
                 </div>
                 {% empty %}
@@ -2535,8 +3038,7 @@
             </div>
             <p
               style="font-size: 0.825rem; color: #475569; margin: 0; line-height: 1.45; font-family: 'Inter', sans-serif;">
-              {{ about_clinic.facility_location|default:"Anupam Dental Clinic, West Gate Vaikom, Kottayam Dist, Kerala"
-              }}
+              {{ about_clinic.facility_location|default:"Anupam Dental Clinic, West Gate Vaikom, Kottayam Dist, Kerala" }}
             </p>
             <div
               style="margin-top: 6px; font-size: 0.725rem; color: #dc2626; display: flex; align-items: center; gap: 4px;">
@@ -2900,8 +3402,7 @@
               style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; flex-wrap: wrap; gap: 8px;">
               <h3
                 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0; font-family: 'Outfit', sans-serif;">
-                <i class="fas fa-images" style="color: #2563eb; margin-right: 6px;"></i> Active Gallery Photos ({{
-                gallery_photos|length }})
+                <i class="fas fa-images" style="color: #2563eb; margin-right: 6px;"></i> Active Gallery Photos ({{ gallery_photos|length }})
               </h3>
               <span style="font-size: 0.775rem; color: #64748b;">
                 Changes appear instantly on the live website
@@ -2919,8 +3420,7 @@
                 </div>
                 <div
                   style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f1f5f9; background: #fafafa;">
-                  <span style="font-size: 0.72rem; color: #94a3b8;"><i class="far fa-calendar-alt"></i> {{
-                    p.created_at|date:"M d, Y" }}</span>
+                  <span style="font-size: 0.72rem; color: #94a3b8;"><i class="far fa-calendar-alt"></i> {{ p.created_at|date:"M d, Y" }}</span>
                   <form action="{% url 'delete_gallery_photo' p.id %}" method="POST"
                     onsubmit="return confirm('Remove this photo from the website gallery?');" style="margin: 0;">
                     {% csrf_token %}
@@ -3048,8 +3548,7 @@
               style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; flex-wrap: wrap; gap: 8px;">
               <h3
                 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0; font-family: 'Outfit', sans-serif;">
-                <i class="fas fa-images" style="color: #2563eb; margin-right: 6px;"></i> Active Gallery Photos ({{
-                gallery_photos|length }})
+                <i class="fas fa-images" style="color: #2563eb; margin-right: 6px;"></i> Active Gallery Photos ({{ gallery_photos|length }})
               </h3>
               <a href="{% url 'home' %}#gallery" target="_blank"
                 style="font-size: 0.775rem; color: #2563eb; text-decoration: none; font-weight: 600;">
@@ -3068,8 +3567,7 @@
                 </div>
                 <div
                   style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f1f5f9; background: #fafafa;">
-                  <span style="font-size: 0.72rem; color: #94a3b8;"><i class="far fa-calendar-alt"></i> {{
-                    p.created_at|date:"M d, Y" }}</span>
+                  <span style="font-size: 0.72rem; color: #94a3b8;"><i class="far fa-calendar-alt"></i> {{ p.created_at|date:"M d, Y" }}</span>
                   <form action="{% url 'delete_gallery_photo' p.id %}" method="POST"
                     onsubmit="return confirm('Remove this photo from the website gallery?');" style="margin: 0;">
                     {% csrf_token %}
@@ -3158,6 +3656,10 @@
               style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: var(--radius-md); font-size: 0.85rem; font-weight: 600; text-decoration: none; border: 1px solid #a7f3d0; color: #065f46; background: #ecfdf5;">
               <i class="fas fa-notes-medical" style="color: #059669;"></i> Clinical Notes (A5)
             </a>
+            <a href="{% url 'print_account_voucher' %}" target="_blank" class="btn-secondary"
+              style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: var(--radius-md); font-size: 0.85rem; font-weight: 600; text-decoration: none; border: 1px solid #fed7aa; color: #c2410c; background: #fff7ed;">
+              <i class="fas fa-file-invoice" style="color: #ea580c;"></i> Account Voucher (A5)
+            </a>
           </div>
         </div>
 
@@ -3239,6 +3741,28 @@
               <a href="{% url 'print_clinical_notes' %}" target="_blank" class="btn-primary-submit"
                 style="flex: 1; justify-content: center; font-size: 0.8rem; padding: 8px 12px; background: #0f766e; text-decoration: none;">
                 <i class="fas fa-notes-medical"></i> Open Clinical Notes PDF (A5)
+              </a>
+            </div>
+          </div>
+
+          <!-- Card 4: Account Voucher (A5 Landscape) -->
+          <div
+            style="border: 1px solid var(--border-darker); border-radius: var(--radius-md); padding: 18px; background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                <span class="badge"
+                  style="background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; font-size: 0.72rem;">A5 Landscape</span>
+                <i class="fas fa-file-invoice" style="color: #ea580c;"></i>
+              </div>
+              <h4 style="font-size: 0.975rem; color: #0f172a; margin-bottom: 6px;">Account Voucher (A5)</h4>
+              <p style="font-size: 0.8rem; color: #64748b; line-height: 1.45; margin-bottom: 14px;">
+                Official Payment, Receipt, Journal &amp; Deposit voucher on A5 Landscape with clinic header, party details, and signatures.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <a href="{% url 'print_account_voucher' %}" target="_blank" class="btn-primary-submit"
+                style="flex: 1; justify-content: center; font-size: 0.8rem; padding: 8px 12px; background: #ea580c; text-decoration: none;">
+                <i class="fas fa-file-invoice"></i> Open Account Voucher (A5)
               </a>
             </div>
           </div>
@@ -3939,6 +4463,152 @@
     </div>
   </div>
 
+  <!-- MODAL: ADD ACCOUNT VOUCHER (PAYMENT, RECEIPT, JOURNAL, DEPOSIT) -->
+  <div class="modal-backdrop" id="addVoucherModal" style="display: none;">
+    <div class="modal-card" style="max-width: 580px;">
+      <div class="modal-header" id="voucherModalHeader" style="border-bottom: 1.5px solid #e2e8f0;">
+        <h3 id="voucherModalTitle" style="margin: 0; display: flex; align-items: center; gap: 8px;">
+          <i class="fas fa-receipt" id="voucherModalIcon" style="color: #2563eb;"></i>
+          <span>Record Voucher</span>
+        </h3>
+        <button class="modal-close-btn" onclick="closeModal('addVoucherModal')">&times;</button>
+      </div>
+      <form action="{% url 'save_account_voucher' %}" method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="voucher_type" id="vch_type_input" value="payment">
+        <input type="hidden" name="voucher_id" id="vch_id_input" value="">
+
+        <div class="modal-body" style="padding: 20px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+            <div class="form-group" style="margin: 0;">
+              <label for="vch_date">Date *</label>
+              <input type="date" id="vch_date" name="date" class="form-control" value="{{ today }}" required>
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label for="vch_payment_mode">Payment *</label>
+              <select id="vch_payment_mode" name="payment_mode" class="form-control">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI / QR Code</option>
+                <option value="Cheque">Cheque</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label for="vch_party_name" id="vch_party_label">Paid To / Beneficiary *</label>
+            <input type="text" id="vch_party_name" name="party_name" class="form-control" placeholder="e.g. Apex Dental Depot / Rahul Sharma / Clinic Landlord" required>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin-bottom: 14px;">
+            <div class="form-group" style="margin: 0;">
+              <label for="vch_head_id">Account Head *</label>
+              <select id="vch_head_id" name="head_id" class="form-control" onchange="checkCustomHead(this)">
+                <option value="">-- Choose Account Head --</option>
+                <optgroup label="Expense Heads">
+                  {% for h in account_heads %}
+                  {% if h.head_type == 'expense' %}
+                  <option value="{{ h.id }}" data-type="{{ h.head_type }}">{{ h.name }}</option>
+                  {% endif %}
+                  {% endfor %}
+                </optgroup>
+                <optgroup label="Income Heads">
+                  {% for h in account_heads %}
+                  {% if h.head_type == 'income' %}
+                  <option value="{{ h.id }}" data-type="{{ h.head_type }}">{{ h.name }}</option>
+                  {% endif %}
+                  {% endfor %}
+                </optgroup>
+                <optgroup label="Bank / Cash / Asset Heads">
+                  {% for h in account_heads %}
+                  {% if h.head_type == 'asset' %}
+                  <option value="{{ h.id }}" data-type="{{ h.head_type }}">{{ h.name }}</option>
+                  {% endif %}
+                  {% endfor %}
+                </optgroup>
+                <optgroup label="Liability Heads">
+                  {% for h in account_heads %}
+                  {% if h.head_type == 'liability' %}
+                  <option value="{{ h.id }}" data-type="{{ h.head_type }}">{{ h.name }}</option>
+                  {% endif %}
+                  {% endfor %}
+                </optgroup>
+                <option value="custom">+ Other / New Head Name</option>
+              </select>
+              <input type="text" id="vch_custom_head" name="custom_head_name" class="form-control" placeholder="Type new account head name" style="display: none; margin-top: 6px;">
+            </div>
+
+            <div class="form-group" style="margin: 0;">
+              <label for="vch_amount">Amount (₹) *</label>
+              <input type="number" step="0.01" min="0.01" id="vch_amount" name="amount" class="form-control" placeholder="0.00" required
+                style="font-size: 1.1rem; font-weight: 700; color: #0f172a;">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label for="vch_reference_no">Cheque / Txn ID / Ref / Bill #</label>
+            <input type="text" id="vch_reference_no" name="reference_no" class="form-control" placeholder="e.g. UTR-982736452 / Chq #000412">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="vch_narration">Narration / Remarks</label>
+            <textarea id="vch_narration" name="narration" class="form-control" rows="2" placeholder="Brief note / clinical accounting explanation..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="padding: 14px 20px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px;">
+          <button type="button" class="btn-secondary" onclick="closeModal('addVoucherModal')">Cancel</button>
+          <button type="submit" class="btn-primary-submit" id="vch_submit_btn" style="background: #ef4444;">
+            <i class="fas fa-check-circle"></i> Save Voucher
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD ACCOUNT HEAD -->
+  <div class="modal-backdrop" id="addAccountHeadModal" style="display: none;">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-header" style="border-bottom: 1.5px solid #e2e8f0;">
+        <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+          <i class="fas fa-tags" style="color: #0284c7;"></i>
+          <span>Add Account Head</span>
+        </h3>
+        <button class="modal-close-btn" onclick="closeModal('addAccountHeadModal')">&times;</button>
+      </div>
+      <form action="{% url 'save_account_head' %}" method="POST">
+        {% csrf_token %}
+        <div class="modal-body" style="padding: 20px;">
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label for="head_name">Head Name *</label>
+            <input type="text" id="head_name" name="name" class="form-control" placeholder="e.g. Clinic Rent, Dental Consumables, Consultation Fees" required>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label for="head_type">Head Type *</label>
+            <select id="head_type" name="head_type" class="form-control" required>
+              <option value="expense">Expense Head (Clinic Expenditure)</option>
+              <option value="income">Income Head (Clinic Receipts &amp; Fees)</option>
+              <option value="asset">Asset / Bank / Cash Account</option>
+              <option value="liability">Liability Head (Loans / Dues)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="head_description">Description / Purpose</label>
+            <textarea id="head_description" name="description" class="form-control" rows="2" placeholder="Optional description for chart of accounts..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="padding: 14px 20px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px;">
+          <button type="button" class="btn-secondary" onclick="closeModal('addAccountHeadModal')">Cancel</button>
+          <button type="submit" class="btn-primary-submit" style="background: #0284c7;">
+            <i class="fas fa-plus"></i> Save Account Head
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL 5: VIEW / UPDATE CASE DETAILS -->
   <div class="modal-backdrop" id="viewCaseModal">
     <div class="modal-card">
@@ -4065,8 +4735,7 @@
                 data-name="{% if apt.first_name %}{{ apt.first_name }} {{ apt.last_name }}{% else %}{{ apt.patient_name }}{% endif %}"
                 data-age="{{ apt.age|default:'' }}" data-gender="{{ apt.gender|default:'Male' }}"
                 data-address="{{ apt.address|default:apt.city|default:'' }}">
-                {{ apt.formatted_id }} - {% if apt.first_name %}{{ apt.first_name }} {{ apt.last_name }}{% else %}{{
-                apt.patient_name }}{% endif %}
+                {{ apt.formatted_id }} - {% if apt.first_name %}{{ apt.first_name }} {{ apt.last_name }}{% else %}{{ apt.patient_name }}{% endif %}
               </option>
               {% endfor %}
             </select>
@@ -4781,8 +5450,7 @@
                       data-duration="{{ m.duration|default:'5 Days'|escape }}"
                       data-ingredients="{{ m.ingredients|default:''|escape }}"
                       data-contra="{{ m.contra_indications|default:''|escape }}">
-                      {{ m.product_name }}{% if m.brand_name %} ({{ m.brand_name }}){% endif %} - {{
-                      m.category|default:'Med' }} / {{ m.item_type|default:'' }}
+                      {{ m.product_name }}{% if m.brand_name %} ({{ m.brand_name }}){% endif %} - {{ m.category|default:'Med' }} / {{ m.item_type|default:'' }}
                     </option>
                     {% endfor %}
                   </select>
